@@ -1,23 +1,11 @@
 package ru.bookshelf.exception;
 
-import java.io.Serial;
-
 /**
- * Книга с указанным ID отсутствует в хранилище.
+ * Книги с таким ID нет в хранилище.
  */
-public class BookNotFoundException extends BookShelfException {
+public class BookNotFoundException extends RuntimeException {
 
-    @Serial
-    private static final long serialVersionUID = 1L;
-
-    private final int bookId;
-
-    public BookNotFoundException(int bookId) {
-        super("Книга с ID " + bookId + " не найдена");
-        this.bookId = bookId;
-    }
-
-    public int getBookId() {
-        return bookId;
+    public BookNotFoundException(int id) {
+        super("Книга с ID " + id + " не найдена");
     }
 }

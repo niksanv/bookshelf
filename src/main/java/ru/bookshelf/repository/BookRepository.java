@@ -1,54 +1,28 @@
 package ru.bookshelf.repository;
 
 import ru.bookshelf.exception.BookNotFoundException;
-import ru.bookshelf.exception.DuplicateBookIdException;
 import ru.bookshelf.model.Book;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
- * Хранилище книг. Отвечает только за хранение и выдачу данных:
- * валидации, поиска, сортировки и форматирования здесь нет.
+ * Хранилище книг. Только хранит и выдаёт данные, без проверок и поиска.
+ * Все методы, которым передают ID, бросают {@link BookNotFoundException}, если книги нет.
  */
 public interface BookRepository {
 
-    /**
-     * Выдаёт новый уникальный ID. Каждый вызов возвращает новое значение,
-     * даже если книга с этим ID так и не была сохранена. ID освободившихся
-     * после удаления книг повторно не выдаются.
-     */
-    int nextId();
+    /** Сохраняет новую книгу, присваивая ей уникальный ID (1, 2, 3...). Использованные ID не повторяются. */
+    Book save(Book book);
 
-    /**
-     * Добавляет новую книгу.
-     *
-     * @throws DuplicateBookIdException если книга с таким ID уже есть (хранилище не изменяется)
-     */
-    void save(Book book);
+    /** Возвращает книгу по ID. */
+    Book getById(int id);
 
-    /**
-     * Возвращает книгу по ID или {@link Optional#empty()}, если её нет.
-     */
-    Optional<Book> findById(int id);
-
-    /**
-     * Возвращает неизменяемый снимок всех книг в порядке добавления.
-     * Последующие изменения хранилища на уже полученный список не влияют.
-     */
+    /** Возвращает новый список всех книг в порядке добавления. Изменение списка хранилище не затрагивает. */
     List<Book> findAll();
 
-    /**
-     * Заменяет сохранённую книгу с тем же ID. Положение книги в списке не меняется.
-     *
-     * @throws BookNotFoundException если книги с таким ID нет (хранилище не изменяется)
-     */
+    /** Заменяет сохранённую книгу с тем же ID. ID и положение книги в списке сохраняются. */
     void update(Book book);
 
-    /**
-     * Удаляет книгу по ID.
-     *
-     * @throws BookNotFoundException если книги с таким ID нет
-     */
+    /** Удаляет книгу по ID. */
     void deleteById(int id);
 }

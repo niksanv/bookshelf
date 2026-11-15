@@ -1,45 +1,32 @@
 package ru.bookshelf.model;
 
-import java.util.Objects;
-
 /**
- * Книга в личной библиотеке.
- * <p>
- * Класс неизменяемый: «изменение» книги выполняется созданием нового объекта
- * с тем же ID. Идентичность книги определяется только её ID.
- * <p>
- * Бизнес-проверки содержимого (длина строк, диапазон года и т. д.) здесь не выполняются —
- * они находятся в слое валидации. Конструктор лишь защищает модель от заведомо
- * некорректного состояния: неположительного ID и null в обязательных полях.
+ * Книга. Все поля, кроме ID, после создания не меняются.
+ * ID присваивает хранилище при сохранении книги.
  */
-public final class Book {
+public class Book {
 
-    private final int id;
+    private int id;
     private final String title;
     private final String author;
     private final int publicationYear;
     private final String genre;
     private final ReadingStatus readingStatus;
 
-    public Book(int id,
-                String title,
-                String author,
-                int publicationYear,
-                String genre,
-                ReadingStatus readingStatus) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("ID книги должен быть положительным: " + id);
-        }
-        this.id = id;
-        this.title = Objects.requireNonNull(title, "title");
-        this.author = Objects.requireNonNull(author, "author");
+    public Book(String title, String author, int publicationYear, String genre, ReadingStatus readingStatus) {
+        this.title = title;
+        this.author = author;
         this.publicationYear = publicationYear;
-        this.genre = Objects.requireNonNull(genre, "genre");
-        this.readingStatus = Objects.requireNonNull(readingStatus, "readingStatus");
+        this.genre = genre;
+        this.readingStatus = readingStatus;
     }
 
     public int getId() {
         return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getTitle() {
@@ -60,32 +47,5 @@ public final class Book {
 
     public ReadingStatus getReadingStatus() {
         return readingStatus;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof Book other)) {
-            return false;
-        }
-        return id == other.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Integer.hashCode(id);
-    }
-
-    /** Только для отладки и сообщений тестов; пользовательский вывод формирует слой UI. */
-    @Override
-    public String toString() {
-        return "Book{id=" + id
-                + ", title='" + title + '\''
-                + ", author='" + author + '\''
-                + ", publicationYear=" + publicationYear
-                + ", genre='" + genre + '\''
-                + ", readingStatus=" + readingStatus + '}';
     }
 }

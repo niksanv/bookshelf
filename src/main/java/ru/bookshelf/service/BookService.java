@@ -3,47 +3,85 @@ package ru.bookshelf.service;
 import ru.bookshelf.exception.BookNotFoundException;
 import ru.bookshelf.exception.ValidationException;
 import ru.bookshelf.model.Book;
-import ru.bookshelf.model.BookInput;
 import ru.bookshelf.model.SearchField;
 import ru.bookshelf.model.SortField;
+import ru.bookshelf.repository.BookRepository;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
- * Бизнес-логика библиотеки. Интерфейс для пользовательского слоя: всё, что нужно меню.
+ * Бизнес-логика: проверка данных, поиск и сортировка. Хранением занимается репозиторий,
+ * вводом и выводом (консоль) занимается пользовательский интерфейс.
  * <p>
- * Исключения предсказуемы: некорректные данные или ID ≤ 0 — {@link ValidationException},
- * корректный, но отсутствующий ID — {@link BookNotFoundException}.
- * Передача {@code null} вместо объекта ({@code input}, {@code field}, {@code sortField}) —
- * ошибка программиста и приводит к {@link NullPointerException}.
+ * Ошибки: некорректные данные дают {@link ValidationException},
+ * неизвестный ID даёт {@link BookNotFoundException}.
  */
-public interface BookService {
+public class BookService {
 
-    /** Проверяет данные, назначает уникальный ID, сохраняет и возвращает книгу. */
-    Book addBook(BookInput input);
+    private final BookRepository repository;
+    private final BookValidator validator;
 
-    /** Возвращает книгу по ID. */
-    Book getBookById(int id);
+    public BookService(BookRepository repository, BookValidator validator) {
+        this.repository = repository;
+        this.validator = validator;
+    }
 
-    /** Все книги в порядке добавления. Возвращаемый список неизменяем. */
-    List<Book> getAllBooks();
+    /** Проверяет книгу, сохраняет и возвращает её с присвоенным ID. */
+    public Book addBook(Book book) {
+        validator.validateBook(book);
+        return repository.save(book);
+    }
 
-    /** Все книги, отсортированные по указанному полю. Порядок хранилища не меняется. */
-    List<Book> getAllBooksSorted(SortField sortField);
+    public Book getBookById(int id) {
+        return repository.getById(id);
+    }
 
-    /**
-     * Заменяет данные существующей книги, ID и положение в списке сохраняются.
-     * Порядок проверок: формат ID, данные, существование книги.
-     */
-    Book updateBook(int id, BookInput input);
+    public List<Book> getAllBooks() {
+        return repository.findAll();
+    }
 
-    /** Удаляет книгу по ID. */
-    void deleteBook(int id);
+    /** Заменяет данные книги с указанным ID: ID и положение в списке остаются прежними. */
+    public Book updateBook(int id, Book newData) {
+        validator.validateBook(newData);
+        newData.setId(id);
+        repository.update(newData); // BookNotFoundException, если книги с таким ID нет
+        return newData;
+    }
 
-    /**
-     * Ищет книги, у которых выбранное поле содержит запрос (частичное совпадение,
-     * без учёта регистра, пробелы по краям запроса игнорируются).
-     * Ничего не найдено — это пустой список, а не ошибка.
-     */
-    List<Book> searchBooks(SearchField field, String query);
+    public void deleteBook(int id) {
+        repository.deleteById(id);
+    }
+
+    /** Ищет книги, у которых выбранное поле содержит запрос (часть слова, регистр не важен). */
+    public List<Book> searchBooks(SearchField field, String query) {
+        validator.validateSearchQuery(query);
+        String needle = query.strip().toLowerCase();
+
+        List<Book> found = new ArrayList<>();
+        for (Book book : repository.findAll()) {
+            String value = switch (field) {
+                case TITLE -> book.getTitle();
+                case AUTHOR -> book.getAuthor();
+                case GENRE -> book.getGenre();
+            };
+            if (value.toLowerCase().contains(needle)) {
+                found.add(book);
+            }
+        }
+        return found;
+    }
+
+    /** Возвращает книги, отсортированные по полю. Порядок в хранилище не меняется. */
+    public List<Book> getSortedBooks(SortField field) {
+        List<Book> books = repository.findAll(); // это копия, сортировка не затрагивает хранилище
+        Comparator<Book> comparator = switch (field) {
+            case TITLE -> Comparator.comparing(Book::getTitle, String.CASE_INSENSITIVE_ORDER);
+            case AUTHOR -> Comparator.comparing(Book::getAuthor, String.CASE_INSENSITIVE_ORDER);
+            case YEAR -> Comparator.comparingInt(Book::getPublicationYear);
+        };
+        books.sort(comparator); // сортировка устойчивая: равные книги остаются в порядке добавления
+        return books;
+    }
 }

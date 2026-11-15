@@ -1,172 +1,257 @@
 package ru.bookshelf.ui;
 
-import ru.bookshelf.exception.BookShelfException;
+import ru.bookshelf.exception.BookNotFoundException;
 import ru.bookshelf.exception.ValidationException;
 import ru.bookshelf.model.Book;
-import ru.bookshelf.model.BookInput;
 import ru.bookshelf.model.ReadingStatus;
 import ru.bookshelf.model.SearchField;
 import ru.bookshelf.model.SortField;
 import ru.bookshelf.service.BookService;
 
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.NoSuchElementException;
+import java.util.Scanner;
 
 /**
- * Главное меню: цикл выбора пунктов и сценарии диалога с пользователем.
- * <p>
- * Класс только собирает ввод, вызывает {@link BookService} и показывает результат.
- * Бизнес-правил и обращений к репозиторию здесь нет. Любая ошибка операции
- * показывается сообщением, после чего пользователь возвращается в меню.
+ * Консольный интерфейс: показывает меню, читает ввод, вызывает сервис и печатает результат.
+ * Правил проверки данных и работы с хранилищем здесь нет.
  */
 public class ConsoleMenu {
 
-    private static final List<ReadingStatus> STATUSES = List.of(ReadingStatus.values());
-    private static final List<SearchField> SEARCH_FIELDS = List.of(SearchField.values());
-    private static final List<SortField> SORT_FIELDS = List.of(SortField.values());
-
     private final BookService service;
-    private final ConsoleInput input;
-    private final ConsoleOutput output;
+    private final Scanner scanner;
 
-    public ConsoleMenu(BookService service, ConsoleInput input, ConsoleOutput output) {
-        this.service = Objects.requireNonNull(service, "service");
-        this.input = Objects.requireNonNull(input, "input");
-        this.output = Objects.requireNonNull(output, "output");
+    public ConsoleMenu(BookService service, Scanner scanner) {
+        this.service = service;
+        this.scanner = scanner;
     }
 
-    /** Запускает цикл меню; возвращает управление после пункта «Выход» или конца ввода. */
     public void run() {
-        output.printWelcome();
+        System.out.println("=== BookShelf: личная библиотека ===");
         try {
             boolean running = true;
             while (running) {
-                output.printMenu(MenuOption.values());
-                Optional<MenuOption> option = MenuOption.fromInput(input.readLine("Выберите пункт меню: "));
-                if (option.isPresent()) {
-                    running = execute(option.get());
-                } else {
-                    output.printError("Нет такого пункта меню. Введите число от 1 до "
-                            + MenuOption.values().length + ".");
+                printMenu();
+                String choice = readLine("Выберите пункт: ");
+                try {
+                    switch (choice) {
+                        case "1" -> addBook();
+                        case "2" -> showAllBooks();
+                        case "3" -> searchBooks();
+                        case "4" -> editBook();
+                        case "5" -> deleteBook();
+                        case "6" -> sortBooks();
+                        case "7" -> running = false;
+                        default -> System.out.println("Ошибка: нет такого пункта. Введите число от 1 до 7.");
+                    }
+                } catch (ValidationException | BookNotFoundException e) {
+                    // любая ошибка операции: показываем сообщение и возвращаемся в меню
+                    System.out.println("Ошибка: " + e.getMessage());
                 }
             }
-            output.printInfo("До свидания!");
-        } catch (InputEndedException e) {
-            output.printInfo("");
-            output.printInfo("Ввод завершён. До свидания!");
+            System.out.println("До свидания!");
+        } catch (NoSuchElementException e) {
+            // ввод закончился (Ctrl+D / Ctrl+Z): завершаем без аварийного сообщения
+            System.out.println();
+            System.out.println("Ввод завершён. До свидания!");
         }
     }
 
-    /** Выполняет пункт меню. Возвращает {@code false}, если нужно выйти из программы. */
-    private boolean execute(MenuOption option) {
-        try {
-            switch (option) {
-                case ADD -> addBook();
-                case SHOW_ALL -> showAllBooks();
-                case SEARCH -> searchBooks();
-                case EDIT -> editBook();
-                case DELETE -> deleteBook();
-                case SORT -> sortBooks();
-                case EXIT -> { }
-            }
-        } catch (ValidationException e) {
-            output.printValidationErrors(e.getErrors());
-        } catch (BookShelfException e) {
-            output.printError(e.getMessage());
-        }
-        return option != MenuOption.EXIT;
+    // ---------- пункты меню ----------
+
+    private void printMenu() {
+        System.out.println();
+        System.out.println("Главное меню:");
+        System.out.println("  1. Добавить книгу");
+        System.out.println("  2. Показать все книги");
+        System.out.println("  3. Найти книгу");
+        System.out.println("  4. Редактировать книгу");
+        System.out.println("  5. Удалить книгу");
+        System.out.println("  6. Отсортировать книги");
+        System.out.println("  7. Выход");
     }
 
     private void addBook() {
-        output.printInfo("--- Добавление книги ---");
-        String title = input.readLine("Название: ");
-        String author = input.readLine("Автор: ");
-        int year = input.readInt("Год публикации: ");
-        String genre = input.readLine("Жанр: ");
-        ReadingStatus status = input.readChoice("Статус прочтения:", STATUSES, Labels::status, ReadingStatus.UNREAD);
+        System.out.println("--- Добавление книги ---");
+        String title = readLine("Название: ");
+        String author = readLine("Автор: ");
+        int year = readInt("Год публикации: ", null);
+        String genre = readLine("Жанр: ");
+        ReadingStatus status = readChoice("Статус прочтения:", ReadingStatus.values(), ReadingStatus.UNREAD);
 
-        Book book = service.addBook(new BookInput(title, author, year, genre, status));
-        output.printSuccess("Книга добавлена (ID " + book.getId() + "):");
-        output.printBookDetails(book);
+        Book added = service.addBook(new Book(title, author, year, genre, status));
+        System.out.println("Книга добавлена:");
+        printBook(added);
     }
 
     private void showAllBooks() {
-        showBooks(service.getAllBooks(),
-                "Все книги",
-                "Каталог пуст. Добавьте первую книгу через пункт меню "
-                        + MenuOption.ADD.number() + ".");
+        showBooks(service.getAllBooks(), "Каталог пуст. Добавьте первую книгу (пункт 1).");
     }
 
     private void searchBooks() {
-        output.printInfo("--- Поиск книги ---");
-        SearchField field = input.readChoice("Где искать:", SEARCH_FIELDS, Labels::search, null);
-        String query = input.readLine("Введите запрос (часть слова, регистр не важен): ");
+        System.out.println("--- Поиск книги ---");
+        SearchField field = readChoice("Где искать:", SearchField.values(), null);
+        String query = readLine("Что искать (часть слова, регистр не важен): ");
 
-        List<Book> found = service.searchBooks(field, query);
-        showBooks(found,
-                "Результаты поиска",
-                "Ничего не найдено по запросу «" + query.strip() + "».");
+        showBooks(service.searchBooks(field, query), "Ничего не найдено.");
     }
 
     private void editBook() {
-        output.printInfo("--- Редактирование книги ---");
-        int id = input.readInt("ID книги (список с ID: пункт меню " + MenuOption.SHOW_ALL.number() + "): ");
+        System.out.println("--- Редактирование книги ---");
+        int id = readInt("ID книги (список с ID: пункт 2): ", null);
         Book current = service.getBookById(id);
 
-        output.printInfo("Текущие данные:");
-        output.printBookDetails(current);
-        output.printInfo("Введите новые значения. Пустая строка: оставить без изменений.");
+        System.out.println("Текущие данные:");
+        printBook(current);
+        System.out.println("Введите новые значения. Пустая строка: оставить без изменений.");
 
-        String title = keepIfBlank(input.readLine("Название [" + current.getTitle() + "]: "), current.getTitle());
-        String author = keepIfBlank(input.readLine("Автор [" + current.getAuthor() + "]: "), current.getAuthor());
-        int year = input.readOptionalInt("Год публикации [" + current.getPublicationYear() + "]: ")
-                .orElse(current.getPublicationYear());
-        String genre = keepIfBlank(input.readLine("Жанр [" + current.getGenre() + "]: "), current.getGenre());
-        ReadingStatus status = input.readChoice("Статус прочтения:", STATUSES, Labels::status,
-                current.getReadingStatus());
+        String title = readOrKeep("Название", current.getTitle());
+        String author = readOrKeep("Автор", current.getAuthor());
+        int year = readInt("Год публикации [" + current.getPublicationYear() + "]: ", current.getPublicationYear());
+        String genre = readOrKeep("Жанр", current.getGenre());
+        ReadingStatus status = readChoice("Статус прочтения:", ReadingStatus.values(), current.getReadingStatus());
 
-        Book updated = service.updateBook(id, new BookInput(title, author, year, genre, status));
-        output.printSuccess("Книга обновлена:");
-        output.printBookDetails(updated);
+        Book updated = service.updateBook(id, new Book(title, author, year, genre, status));
+        System.out.println("Книга обновлена:");
+        printBook(updated);
     }
 
     private void deleteBook() {
-        output.printInfo("--- Удаление книги ---");
-        int id = input.readInt("ID книги (список с ID: пункт меню " + MenuOption.SHOW_ALL.number() + "): ");
+        System.out.println("--- Удаление книги ---");
+        int id = readInt("ID книги (список с ID: пункт 2): ", null);
         Book book = service.getBookById(id);
 
-        output.printInfo("Будет удалена книга:");
-        output.printBookDetails(book);
-        if (input.confirm("Удалить эту книгу?")) {
+        System.out.println("Будет удалена книга:");
+        printBook(book);
+        if (confirm("Удалить эту книгу?")) {
             service.deleteBook(id);
-            output.printSuccess("Книга с ID " + id + " удалена.");
+            System.out.println("Книга удалена.");
         } else {
-            output.printInfo("Удаление отменено.");
+            System.out.println("Удаление отменено.");
         }
     }
 
     private void sortBooks() {
-        output.printInfo("--- Сортировка книг ---");
-        SortField field = input.readChoice("Сортировать:", SORT_FIELDS, Labels::sort, null);
+        System.out.println("--- Сортировка книг ---");
+        SortField field = readChoice("Сортировать:", SortField.values(), null);
 
-        showBooks(service.getAllBooksSorted(field),
-                "Отсортировано " + Labels.sort(field).toLowerCase(Locale.ROOT),
-                "Каталог пуст: сортировать нечего.");
+        showBooks(service.getSortedBooks(field), "Каталог пуст, сортировать нечего.");
     }
 
-    /** Показывает таблицу с заголовком и количеством либо сообщение, если список пуст. */
-    private void showBooks(List<Book> books, String header, String emptyMessage) {
+    // ---------- вывод ----------
+
+    /** Одна книга подробно. */
+    private void printBook(Book book) {
+        System.out.println("  ID:              " + book.getId());
+        System.out.println("  Название:        " + book.getTitle());
+        System.out.println("  Автор:           " + book.getAuthor());
+        System.out.println("  Год публикации:  " + book.getPublicationYear());
+        System.out.println("  Жанр:            " + book.getGenre());
+        System.out.println("  Статус:          " + book.getReadingStatus());
+    }
+
+    /** Список книг таблицей; если список пуст, выводит переданное сообщение. */
+    private void showBooks(List<Book> books, String emptyMessage) {
         if (books.isEmpty()) {
-            output.printInfo(emptyMessage);
+            System.out.println(emptyMessage);
             return;
         }
-        output.printInfo(header + " (книг: " + books.size() + "):");
-        output.printBookTable(books);
+
+        // ширина колонок подбирается по самому длинному значению
+        int titleWidth = "Название".length();
+        int authorWidth = "Автор".length();
+        int genreWidth = "Жанр".length();
+        for (Book book : books) {
+            titleWidth = Math.max(titleWidth, book.getTitle().length());
+            authorWidth = Math.max(authorWidth, book.getAuthor().length());
+            genreWidth = Math.max(genreWidth, book.getGenre().length());
+        }
+        String format = "%-4s %-" + titleWidth + "s  %-" + authorWidth + "s  %-6s %-" + genreWidth + "s  %s";
+
+        String header = String.format(format, "ID", "Название", "Автор", "Год", "Жанр", "Статус");
+        System.out.println("Книг: " + books.size());
+        System.out.println(header);
+        System.out.println("-".repeat(header.length()));
+        for (Book book : books) {
+            System.out.println(String.format(format, book.getId(), book.getTitle(), book.getAuthor(),
+                    book.getPublicationYear(), book.getGenre(), book.getReadingStatus()));
+        }
     }
 
-    private static String keepIfBlank(String entered, String current) {
-        return entered.isBlank() ? current : entered;
+    // ---------- ввод ----------
+
+    /** Печатает приглашение и читает строку (пробелы по краям убираются). */
+    private String readLine(String prompt) {
+        System.out.print(prompt);
+        System.out.flush();
+        return scanner.nextLine().strip();
+    }
+
+    /** Для редактирования: пустой ввод оставляет текущее значение. */
+    private String readOrKeep(String fieldName, String current) {
+        String text = readLine(fieldName + " [" + current + "]: ");
+        return text.isEmpty() ? current : text;
+    }
+
+    /**
+     * Читает целое число, пока пользователь не введёт его правильно.
+     *
+     * @param defaultValue значение для пустого ввода; null означает «число обязательно»
+     */
+    private int readInt(String prompt, Integer defaultValue) {
+        while (true) {
+            String text = readLine(prompt);
+            if (text.isEmpty() && defaultValue != null) {
+                return defaultValue;
+            }
+            try {
+                return Integer.parseInt(text);
+            } catch (NumberFormatException e) {
+                System.out.println("Ошибка: нужно ввести целое число.");
+            }
+        }
+    }
+
+    /**
+     * Показывает нумерованный список и возвращает выбранный элемент.
+     *
+     * @param defaultValue значение для пустого ввода; null означает «выбор обязателен»
+     */
+    private <T> T readChoice(String title, T[] options, T defaultValue) {
+        System.out.println(title);
+        for (int i = 0; i < options.length; i++) {
+            System.out.println("  " + (i + 1) + ". " + options[i]);
+        }
+        String prompt = defaultValue == null ? "Ваш выбор: " : "Ваш выбор [Enter: " + defaultValue + "]: ";
+
+        while (true) {
+            String text = readLine(prompt);
+            if (text.isEmpty() && defaultValue != null) {
+                return defaultValue;
+            }
+            try {
+                int number = Integer.parseInt(text);
+                if (number >= 1 && number <= options.length) {
+                    return options[number - 1];
+                }
+            } catch (NumberFormatException e) {
+                // не число: сообщение об ошибке ниже
+            }
+            System.out.println("Ошибка: введите номер от 1 до " + options.length + ".");
+        }
+    }
+
+    /** Спрашивает «да/нет», пока не получит понятный ответ. */
+    private boolean confirm(String question) {
+        while (true) {
+            String answer = readLine(question + " (д/н): ").toLowerCase();
+            if (answer.equals("д") || answer.equals("да")) {
+                return true;
+            }
+            if (answer.equals("н") || answer.equals("нет")) {
+                return false;
+            }
+            System.out.println("Ошибка: ответьте «д» или «н».");
+        }
     }
 }
