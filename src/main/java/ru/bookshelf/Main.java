@@ -16,13 +16,11 @@ import java.util.Scanner;
 public class Main {
 
     public static void main(String[] args) {
-        // русские буквы в консоли: ввод и вывод в UTF-8
         System.setOut(new PrintStream(System.out, true, StandardCharsets.UTF_8));
 
         BookRepository repository = new InMemoryBookRepository();
         BookService service = new BookService(repository, new BookValidator());
 
-        // единственный Scanner на System.in; закрывается автоматически
         try (Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8)) {
             new ConsoleMenu(service, scanner).run();
         }

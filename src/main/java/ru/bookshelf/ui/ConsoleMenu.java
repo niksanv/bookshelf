@@ -180,7 +180,7 @@ public class ConsoleMenu {
 
     // ---------- ввод ----------
 
-    /** Печатает приглашение и читает строку (пробелы по краям убираются). */
+    /** Печатает приглашение и читает строку. */
     private String readLine(String prompt) {
         System.out.print(prompt);
         System.out.flush();
@@ -235,7 +235,6 @@ public class ConsoleMenu {
                     return options[number - 1];
                 }
             } catch (NumberFormatException e) {
-                // не число: сообщение об ошибке ниже
             }
             System.out.println("Ошибка: введите номер от 1 до " + options.length + ".");
         }
@@ -251,7 +250,7 @@ public class ConsoleMenu {
             if (answer.equals("н") || answer.equals("нет")) {
                 return false;
             }
-            System.out.println("Ошибка: ответьте «д» или «н».");
+            System.out.println("Ошибка: ответьте «д»/«да» или «н»/«нет».");
         }
     }
 }
