@@ -38,34 +38,6 @@ public class Main {
             user = DatabaseConfig.getUser();
             password = DatabaseConfig.getPassword();
 
-            // Временная проверка подключения напрямую через JDBC
-            System.out.println("Проверяем прямое JDBC-подключение...");
-
-            try (Connection connection =
-                         DriverManager.getConnection(url, user, password)) {
-
-                System.out.println("JDBC: подключение успешно!");
-
-            } catch (SQLException e) {
-
-                System.err.println("JDBC: подключение НЕ удалось!");
-                System.err.println("SQL State: " + e.getSQLState());
-                System.err.println("Error: " + e.getMessage());
-
-                return;
-            }
-
-            System.out.println("Проверка настроек подключения:");
-            System.out.println("DB_URL: " + url);
-            System.out.println("DB_USER: " + user);
-            System.out.println("DB_PASSWORD задан: "
-                    + (password != null && !password.isBlank()));
-
-            System.out.println("DB_PASSWORD совпадает с local_dev_password: "
-                    + password.equals("local_dev_password"));
-
-            System.out.println("Длина DB_PASSWORD: " + password.length());
-
             Flyway.configure()
                     .dataSource(url, user, password)
                     .locations("classpath:db/migration")
