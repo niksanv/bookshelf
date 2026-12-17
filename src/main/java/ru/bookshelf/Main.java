@@ -1,87 +1,50 @@
 package ru.bookshelf;
 
 import org.flywaydb.core.Flyway;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
 import ru.bookshelf.config.DatabaseConfig;
 import ru.bookshelf.repository.BookRepository;
 import ru.bookshelf.repository.JdbcBookRepository;
 import ru.bookshelf.service.BookService;
 import ru.bookshelf.service.BookValidator;
-import ru.bookshelf.ui.ConsoleMenu;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Scanner;
-
+/**
+ * Главный класс приложения BookShelf.
+ *
+ * Запускает Spring Boot, настраивает репозиторий
+ * и бизнес-логику приложения.
+ */
+@SpringBootApplication
 public class Main {
 
     public static void main(String[] args) {
+        SpringApplication.run(Main.class, args);
+    }
 
-        System.setOut(
-                new PrintStream(
-                        System.out,
-                        true,
-                        StandardCharsets.UTF_8
-                )
-        );
+    @Bean
+    public BookRepository bookRepository() {
 
-        String url;
-        String user;
-        String password;
+        String url = DatabaseConfig.getUrl();
+        String user = DatabaseConfig.getUser();
+        String password = DatabaseConfig.getPassword();
 
-        // Настраиваем подключение и применяем миграции.
-        try {
-            url = DatabaseConfig.getUrl();
-            user = DatabaseConfig.getUser();
-            password = DatabaseConfig.getPassword();
+        Flyway.configure()
+                .dataSource(url, user, password)
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
 
-            Flyway.configure()
-                    .dataSource(url, user, password)
-                    .locations("classpath:db/migration")
-                    .load()
-                    .migrate();
+        return new JdbcBookRepository(url, user, password);
+    }
 
-        } catch (RuntimeException e) {
-
-            System.err.println(
-                    "Не удалось подготовить базу данных и запустить BookShelf."
-            );
-
-            System.err.println("Причина: " + e.getMessage());
-
-            if (e.getCause() != null
-                    && e.getCause().getMessage() != null) {
-
-                System.err.println(
-                        "Технические детали: "
-                                + e.getCause().getMessage()
-                );
-            }
-
-            System.err.println(
-                    "Проверьте Docker-контейнер PostgreSQL " +
-                            "и настройки DB_URL, DB_USER, DB_PASSWORD."
-            );
-
-            return;
-        }
-
-        // Подключаем PostgreSQL вместо InMemory.
-        BookRepository repository =
-                new JdbcBookRepository(url, user, password);
-
-        BookService service = new BookService(
+    @Bean
+    public BookService bookService(BookRepository repository) {
+        return new BookService(
                 repository,
                 new BookValidator()
         );
-
-        try (Scanner scanner =
-                     new Scanner(System.in, StandardCharsets.UTF_8)) {
-
-            new ConsoleMenu(service, scanner).run();
-        }
     }
 }

@@ -35,12 +35,12 @@ PostgreSQL запускается в Docker, изменения схемы ба�
 6. В IntelliJ IDEA откройте **Run - Edit Configurations**, выберите конфигурацию `ru.bookshelf.Main` и добавьте переменные окружения:
 
    ```text
-   DB_URL=jdbc:postgresql://localhost:5432/bookshelf
+   DB_URL=jdbc:postgresql://localhost:5433/bookshelf
    DB_USER=bookshelf
    DB_PASSWORD=local_dev_password
    ```
 
-   Если поменяли пароль в `.env`, укажите здесь тот же пароль. Если порт на компьютере отличается от `5432`, исправьте его и в `DB_URL`.
+   Если поменяли пароль в `.env`, укажите здесь тот же пароль. Если порт на компьютере отличается от `5433`, исправьте его и в `DB_URL`.
 
 7. Запустите `ru.bookshelf.Main`. Перед открытием меню Flyway автоматически применит все новые миграции из `src/main/resources/db/migration`.
 
