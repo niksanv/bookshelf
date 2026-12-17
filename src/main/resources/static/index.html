@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f3ed">
+    <title>BookShelf — личная библиотека</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+</head>
+<body>
+<div class="page-shell">
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="BookShelf — главная">
+            <span class="brand-mark" aria-hidden="true">B</span>
+            <span>BookShelf</span>
+        </a>
+        <div class="topbar-note">
+            <span class="online-dot"></span>
+            Ваша библиотека
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">ПРОСТРАНСТВО ДЛЯ ВАШИХ КНИГ</p>
+                <h1>Ваша история<br><span>на книжных полках.</span></h1>
+                <p class="hero-description">
+                    Собирайте прочитанное, отмечайте новые открытия
+                    и всегда знайте, к какой книге вернуться дальше.
+                </p>
+                <button class="button button-primary hero-button" id="add-book-button" type="button">
+                    <span class="button-plus" aria-hidden="true">+</span>
+                    Добавить книгу
+                </button>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+                <div class="art-glow"></div>
+                <div class="book-stack book-stack-back">
+                    <span></span><span></span><span></span>
+                </div>
+                <div class="featured-book">
+                    <div class="featured-book-spine"></div>
+                    <div class="featured-book-content">
+                        <span class="featured-book-small">ВАША КОЛЛЕКЦИЯ</span>
+                        <span class="featured-book-title">Читайте.<br>Мечтайте.<br>Открывайте.</span>
+                        <span class="featured-book-line"></span>
+                        <span class="featured-book-bottom">BOOKSHELF</span>
+                    </div>
+                </div>
+                <div class="art-orbit orbit-one"></div>
+                <div class="art-orbit orbit-two"></div>
+                <span class="art-star star-one">✳</span>
+                <span class="art-star star-two">✦</span>
+            </div>
+        </section>
+
+        <section class="stats-grid" aria-label="Статистика библиотеки">
+            <article class="stat-card stat-card-total">
+                <span class="stat-label">Всего книг</span>
+                <strong class="stat-value" id="stat-total">—</strong>
+                <span class="stat-footnote">в вашей коллекции</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Читаю сейчас</span>
+                <strong class="stat-value" id="stat-reading">—</strong>
+                <span class="stat-footnote">книги в процессе</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Прочитано</span>
+                <strong class="stat-value" id="stat-read">—</strong>
+                <span class="stat-footnote">истории завершены</span>
+            </article>
+        </section>
+
+        <section class="library-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">ВАША КОЛЛЕКЦИЯ</p>
+                    <h2>Книжная полка</h2>
+                </div>
+                <span class="results-count" id="results-count">Загрузка книг…</span>
+            </div>
+
+            <div class="toolbar">
+                <label class="search-box" for="search-input">
+                    <span class="search-icon" aria-hidden="true">⌕</span>
+                    <input id="search-input" type="search" placeholder="Найти книгу, автора или жанр…" autocomplete="off">
+                </label>
+                <label class="select-wrap">
+                    <span class="sr-only">Искать по полю</span>
+                    <select id="search-field" aria-label="Искать по полю">
+                        <option value="TITLE">Название</option>
+                        <option value="AUTHOR">Автор</option>
+                        <option value="GENRE">Жанр</option>
+                    </select>
+                </label>
+                <label class="select-wrap">
+                    <span class="sr-only">Сортировка</span>
+                    <select id="sort-field" aria-label="Сортировка">
+                        <option value="NONE">Без сортировки</option>
+                        <option value="TITLE">По названию</option>
+                        <option value="AUTHOR">По автору</option>
+                        <option value="YEAR">По году</option>
+                    </select>
+                </label>
+                <label class="select-wrap status-filter-wrap">
+                    <span class="sr-only">Фильтр по статусу</span>
+                    <select id="status-filter" aria-label="Фильтр по статусу">
+                        <option value="ALL">Все статусы</option>
+                        <option value="Не прочитана">Не прочитана</option>
+                        <option value="Читаю">Читаю</option>
+                        <option value="Прочитана">Прочитана</option>
+                    </select>
+                </label>
+                <button class="button button-quiet refresh-button" id="refresh-button" type="button" title="Обновить список" aria-label="Обновить список">↻</button>
+            </div>
+
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th class="book-column">Книга</th>
+                            <th>Автор</th>
+                            <th class="year-column">Год</th>
+                            <th>Жанр</th>
+                            <th>Статус</th>
+                            <th class="actions-column">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody id="books-table-body">
+                        <tr><td colspan="6" class="table-message">Загружаем вашу библиотеку…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="empty-state" hidden>
+                    <div class="empty-icon" aria-hidden="true">⌕</div>
+                    <h3>Здесь пока тихо</h3>
+                    <p id="empty-message">Добавьте первую книгу или измените параметры поиска.</p>
+                    <button class="button button-secondary" id="empty-add-button" type="button">Добавить книгу</button>
+                </div>
+            </div>
+            <p class="section-footnote">Изменения сохраняются в вашей библиотеке автоматически.</p>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <span class="brand footer-brand"><span class="brand-mark">B</span> BookShelf</span>
+        <span>Место для каждой прочитанной истории.</span>
+    </footer>
+</div>
+
+<dialog class="book-dialog" id="book-dialog">
+    <form class="book-form" id="book-form">
+        <div class="dialog-heading">
+            <div>
+                <p class="eyebrow">КНИЖНАЯ КОЛЛЕКЦИЯ</p>
+                <h2 id="dialog-title">Новая книга</h2>
+            </div>
+            <button class="dialog-close" id="dialog-close-button" type="button" aria-label="Закрыть">×</button>
+        </div>
+
+        <input type="hidden" id="book-id">
+
+        <label class="form-field">
+            <span>Название книги</span>
+            <input id="book-title" name="title" type="text" maxlength="250" placeholder="Например, Мастер и Маргарита" required>
+        </label>
+
+        <label class="form-field">
+            <span>Автор</span>
+            <input id="book-author" name="author" type="text" maxlength="200" placeholder="Имя и фамилия автора" required>
+        </label>
+
+        <div class="form-row">
+            <label class="form-field">
+                <span>Год публикации</span>
+                <input id="book-year" name="publicationYear" type="number" min="1" required>
+            </label>
+            <label class="form-field">
+                <span>Жанр</span>
+                <input id="book-genre" name="genre" type="text" maxlength="100" placeholder="Например, Роман" required>
+            </label>
+        </div>
+
+        <label class="form-field">
+            <span>Статус чтения</span>
+            <select id="book-status" name="readingStatus" required>
+                <option value="Не прочитана">Не прочитана</option>
+                <option value="Читаю">Читаю</option>
+                <option value="Прочитана">Прочитана</option>
+            </select>
+        </label>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+
+        <div class="dialog-actions">
+            <button class="button button-quiet" id="cancel-button" type="button">Отмена</button>
+            <button class="button button-primary" id="save-button" type="submit">Сохранить книгу</button>
+        </div>
+    </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -6,7 +6,7 @@ package ru.bookshelf.config;
 public final class DatabaseConfig {
 
     private static final String DEFAULT_URL =
-            "jdbc:postgresql://localhost:5432/bookshelf";
+            "jdbc:postgresql://localhost:5433/bookshelf";
 
     private static final String DEFAULT_USER = "bookshelf";
 
