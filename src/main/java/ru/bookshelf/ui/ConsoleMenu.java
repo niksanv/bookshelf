@@ -7,6 +7,7 @@ import ru.bookshelf.model.ReadingStatus;
 import ru.bookshelf.model.SearchField;
 import ru.bookshelf.model.SortField;
 import ru.bookshelf.service.BookService;
+import ru.bookshelf.exception.DatabaseException;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -44,8 +45,10 @@ public class ConsoleMenu {
                         case "7" -> running = false;
                         default -> System.out.println("Ошибка: нет такого пункта. Введите число от 1 до 7.");
                     }
-                } catch (ValidationException | BookNotFoundException e) {
-                    // любая ошибка операции: показываем сообщение и возвращаемся в меню
+                } catch (ValidationException
+                         | BookNotFoundException
+                         | DatabaseException e) {
+
                     System.out.println("Ошибка: " + e.getMessage());
                 }
             }
